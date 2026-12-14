@@ -158,6 +158,9 @@ class EngramConfig:
     """Size in MiB of the workspace window the symmetric transport of each row group registers on
     every rank: the staging and receive slots of its exchanges and their completion flags."""
 
+    table_storage: Literal["model", "mxfp8"] = "model"
+    """Store table rows in the model parameter dtype or in rowwise MXFP8 blocks of 32."""
+
     variant_spec: EngramVariant = field(init=False, repr=False)
     """Conventions of the selected variant, resolved from variant."""
 
@@ -178,6 +181,8 @@ class EngramConfig:
         self.layer_ids = tuple(self.layer_ids)
         self.variant_spec = resolve_variant(self.variant)
         self._validate_values()
+        if self.table_storage not in ("model", "mxfp8"):
+            raise ValueError(f"Unknown Engram table storage {self.table_storage!r}.")
         self._load_tokenizer_map()
         self.table_sizes_by_layer = allocate_table_sizes(
             self.global_vocab_sizes, self.layer_ids, self.num_hash_heads
