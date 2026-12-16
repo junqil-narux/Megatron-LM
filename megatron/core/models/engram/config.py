@@ -186,6 +186,9 @@ class EngramConfig:
     The full-iteration training graph selects this path automatically. Warm up with the
     capture shape before capture."""
 
+    table_storage: Literal["model", "mxfp8"] = "model"
+    """Store table rows in the model parameter dtype or in rowwise MXFP8 blocks of 32."""
+
     tokenizer_remap: torch.Tensor | None = field(init=False, repr=False, default=None)
     """Raw-to-compressed token ID map from the artifact; None for variants that hash raw IDs."""
 
@@ -206,6 +209,8 @@ class EngramConfig:
         if self.variant_spec.name in ENGRAM_VARIANTS:
             self.variant = self.variant_spec.name
         self._validate_values()
+        if self.table_storage not in ("model", "mxfp8"):
+            raise ValueError(f"Unknown Engram table storage {self.table_storage!r}.")
         self._resolve_communication_backend()
         build = self.variant_spec.build_multipliers
         if build is None:
